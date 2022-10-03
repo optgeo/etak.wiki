@@ -8,17 +8,19 @@ Demonstrate how Hidenori creates vector tiles from multiple layers.
 
 ## Specifications
 ### Software Used
-#### OGR
+#### OGR - geospatial data conversion
 OGR can usually be installed by `apt install gdal-bin`.
 
-#### Tippecanoe
+#### Tippecanoe - vector tile production
 https://github.com/felt/tippecanoe
 
-#### Charites
+#### Charites - style.json 
 https://github.com/unvt/charites
 
-### Hosting environment
-- GitHub Pages
+### budo - HTTP hosting for development
+https://github.com/mattdesl/budo
+
+`npm install -g budo`
 
 ### Source Data
 [Estonian Basic Map](https://geoportaal.maaamet.ee/eng/Maps-and-Data/Estonian-Basic-Map/Download-Basic-Map-p663.html) from Land Board, Republic of Estonia. We convert the following layers for demonstratiion: 
@@ -39,19 +41,162 @@ cd etak
 curl -o shp.zip "https://geoportaal.maaamet.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=pohikaart&dl=1&f=ETAK_Eesti_pohikaart_2022_SHP.zip&page_id=663"
 unzip shp.zip
 ```
-This took about 2 hours to download the data from Japan. The data size was about 1.8GB. 
+This took about 40 minutes to download the data from Japan. The data size was about 1.8GB. 
+
+```zsh
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current                                                                               
+                                 Dload  Upload   Total   Spent    Left  Speed                                                                                 
+100 1768M  100 1768M    0     0   707k      0  0:42:41  0:42:41 --:--:-- 1011k 
+```
 
 ### Check the contents of the source data
+
 ```zsh
-ogrinfo
+$ ogrinfo ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_203_vooluveekogu_j.shp 
+INFO: Open of `ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_203_vooluveekogu_j.shp'
+      using driver `ESRI Shapefile' successful.
+1: E_203_vooluveekogu_j (3D Line String)
+$ ogrinfo ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_204_kaldajoon_j.shp 
+INFO: Open of `ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_204_kaldajoon_j.shp'
+      using driver `ESRI Shapefile' successful.
+1: E_204_kaldajoon_j (3D Line String)
+$ ogrinfo ETAK_Eesti_pohikaart_2022_SHP/Kihid/Korgus_j.shp 
+INFO: Open of `ETAK_Eesti_pohikaart_2022_SHP/Kihid/Korgus_j.shp'
+      using driver `ESRI Shapefile' successful.
+1: Korgus_j (Line String)
 ```
 
 ### See the contents of each layer as GeoJSON Text Sequence
+
 ```zsh
-ogrinfo -al
+ogr2ogr -f GeoJSONSeq /vsistdout/ ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_203_vooluveekogu_j.shp
+ogr2ogr -f GeoJSONSeq /vsistdout/ ETAK_Eesti_pohikaart_2022_SHP/Kihid/E_204_kaldajoon_j.shp
+ogr2ogr -f GeoJSONSeq /vsistdout/ ETAK_Eesti_pohikaart_2022_SHP/Kihid/Korgus_j.shp
 ```
 
 ### Decide the names of layers
+
 1. `e203` for E203 (line)
 1. `e204` for E204 (line)
 1. `korgus` for Korgus (line)
+
+### Create a single GeoJSON Text Sequence from these 3 layers, adding `tippecanoe` properties
+
+The `tippecanoe` properties, documented in https://github.com/felt/tippecanoe#geojson-extension, are to control the layer name, minzoom, and maxzoom of each feature. 
+
+Let's set `minzoom` and `maxzoom` to 12 for the first run.
+
+I created a small Ruby script named `filter.rb` for this. 
+
+```ruby
+require 'json'
+
+def filter(f, layer, minzoom, maxzoom)
+  f[:tippecanoe] = {
+    :layer => layer,
+    :minzoom => minzoom,
+    :maxzoom => maxzoom
+  }
+  f
+end
+
+[
+  { :f => 'E_203_vooluveekogu_j', :l => 'e203', :minzoom => 12, :maxzoom => 12 }, 
+  { :f => 'E_204_kaldajoon_j', :l => 'e204', :minzoom => 12, :maxzoom => 12 },
+  { :f => 'Korgus_j', :l => 'korgus', :minzoom => 12, :maxzoom => 12 }
+].each {|r|
+  cmd = <<-EOS
+ogr2ogr -dim 2 -f GeoJSONSeq /vsistdout/ ETAK_Eesti_pohikaart_2022_SHP/Kihid/#{r[:f]}.shp
+  EOS
+  IO.popen(cmd, 'r+') {|io|
+    io.each {|l|
+      f = filter(JSON.parse(l), r[:l], r[:minzoom], r[:maxzoom])
+      print "\x1e#{JSON.dump(f)}\n"
+    }
+  }
+}
+```
+
+`ruby filter.rb` returns a stream of a single GeoJSON Text Sequence containing 3 layers. This will be an input to Tippecanoe.
+
+### check if the filter works properly.
+```zsh
+$ ruby filter.rb | head                                                                                                                            
+Warning 1: The output driver does not natively support Date type for field muutmisaeg. Misconversion can happen. -mapFieldType can be used to control field ty
+pe conversion.                                                                                                                                                
+Warning 1: The output driver does not natively support Date type for field geom_muutm. Misconversion can happen. -mapFieldType can be used to control field ty
+pe conversion.                                                                                                                                                
+Warning 1: The output driver does not natively support Date type for field valjavote. Misconversion can happen. -mapFieldType can be used to control field typ
+e conversion.                                                                                                                                                 
+{"type":"Feature","properties":{"etak_id":2214657,"kood":203,"kood_t":"Vooluveekogu","tyyp":50,"tyyp_t":"Kraav","telje_tyyp":10,"telje_ty00":"Maa-pealne telg"
+,"laius":10,"laius_t":"1-2 m","telje_staa":10,"telje_st00":"Põhitelg","kkr_kood":null,"knr_id":null,"nimetus":null,"mps_id":null,"markused":null,"vajalik":30,
+"vajalik_t":"Korras","andmeallik":46,"korgusalli":999,"ruumikujua":46,"muutmisaeg":"2019-03-12","geom_muutm":"2019-03-12","valjavote":"2022-01-03"},"geometry"
+:{"type":"LineString","coordinates":[[24.5588739,59.4221152,26.625],[24.5567289,59.4226134,26.627],[24.5552116,59.4229498,26.665],[24.5534525,59.4233418,27.22
+7],[24.5509919,59.4238704,26.991],[24.5507131,59.4239285,26.987],[24.5506114,59.4239188,27.207]]},"tippecanoe":{"layer":"e203","minzoom":12,"maxzoom":12}}    
+{"type":"Feature","properties":{"etak_id":2293811,"kood":203,"kood_t":"Vooluveekogu","tyyp":50,"tyyp_t":"Kraav","telje_tyyp":10,"telje_ty00":"Maa-pealne telg"
+,"laius":10,"laius_t":"1-2 m","telje_staa":10,"telje_st00":"Põhitelg","kkr_kood":null,"knr_id":null,"nimetus":null,"mps_id":null,"markused":null,"vajalik":30,
+"vajalik_t":"Korras","andmeallik":46,"korgusalli":999,"ruumikujua":46,"muutmisaeg":"2019-03-12","geom_muutm":"2019-03-12","valjavote":"2022-01-03"},"geometry"
+:{"type":"LineString","coordinates":[[24.4682289,59.3187991,32.126],[24.4702091,59.3184374,32.248],[24.4704354,59.3183487,32.358],[24.4706431,59.318257,32.122
+],[24.4714886,59.3178392,32.323],[24.4723094,59.3173777,32.173],[24.4723859,59.3173484,32.161],[24.472453,59.3173371,32.152],[24.4724992,59.3173201,32.147],[2
+4.4725233,59.3173027,32.14]]},"tippecanoe":{"layer":"e203","minzoom":12,"maxzoom":12}}                                                                        
+{"type":"Feature","properties":{"etak_id":2296355,"kood":203,"kood_t":"Vooluveekogu","tyyp":50,"tyyp_t":"Kraav","telje_tyyp":10,"telje_ty00":"Maa-pealne telg"
+,"laius":10,"laius_t":"1-2 m","telje_staa":10,"telje_st00":"Põhitelg","kkr_kood":null,"knr_id":null,"nimetus":null,"mps_id":null,"markused":null,"vajalik":30,
+"vajalik_t":"Korras","andmeallik":46,"korgusalli":999,"ruumikujua":46,"muutmisaeg":"2019-03-12","geom_muutm":"2019-03-12","valjavote":"2022-01-03"},"geometry"
+:{"type":"LineString","coordinates":[[24.4697477,59.3138198,32.194],[24.4693391,59.3136792,32.045],[24.4683374,59.3134324,31.532]]},"tippecanoe":{"layer":"e20
+3","minzoom":12,"maxzoom":12}}
+...
+```
+
+```zsh
+$ ruby filter.rb | wc -l
+Warning 1: The output driver does not natively support Date type for field muutmisaeg. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+Warning 1: The output driver does not natively support Date type for field geom_muutm. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+Warning 1: The output driver does not natively support Date type for field valjavote. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+Warning 1: The output driver does not natively support Date type for field muutmisaeg. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+Warning 1: The output driver does not natively support Date type for field geom_muutm. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+Warning 1: The output driver does not natively support Date type for field valjavote. Misconversion can happen. -mapFieldType can be used to control field type conversion.
+ 1276780
+```
+
+### Create vector tiles from the sequence using Tippecanoe
+
+```zsh
+mkdir -p docs/zxy
+ruby filter.rb | tippecanoe --minimum-zoom=12 --maximum-zoom=12 -f -e docs/zxy
+```
+
+### Check `metadata.json`
+
+```zsh
+$ cat docs/zxy/metadata.json
+$ cat docs/zxy/metadata.json                                                                                                                       
+{                                                                                                                                                             
+"name": "docs/zxy",                                                                                                                                           
+"description": "docs/zxy",                                                                                                                                    
+"version": "2",                                                                                                                                               
+"minzoom": "12",                                                                                                                                              
+"maxzoom": "12",                                                                                                                                              
+"center": "27.026367,57.727612,12",                                                                                                                           
+"bounds": "21.764535,57.509190,28.421874,59.822014",                                                                                                          
+"type": "overlay",                                                                                                                                            
+"format": "pbf",                                                                                                                                              
+"generator": "tippecanoe v2.1.0",                                                                                                                             
+"generator_options": "tippecanoe '--minimum-zoom=12' '--maximum-zoom=12' -f -e docs/zxy",                                                                     
+"json": ...
+```
+
+### Copy `optbv-intl` HTML files as scaffold
+
+```
+curl -o docs/index.html https://optgeo.github.io/optbv-intl/example.html
+```
+
+### Test the scaffold
+
+```
+budo -d docs
+```
+
+https://localhost:9966 should work as below: 
+
+![ 2022-10-04 6 13 49](https://user-images.githubusercontent.com/18297/193683883-9adbe958-38c4-4634-8909-5d653f9a1f95.jpg)
