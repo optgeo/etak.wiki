@@ -36,10 +36,10 @@ cd etak
 
 ### Download the source data
 ```zsh
-curl -o gdb.zip "https://geoportaal.maaamet.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=pohikaart&dl=1&f=ETAK_Eesti_pohikaart_2022_GDB.zip&page_id=663"
-unzip gdb.zip
+curl -o shp.zip "https://geoportaal.maaamet.ee/index.php?lang_id=2&plugin_act=otsing&andmetyyp=pohikaart&dl=1&f=ETAK_Eesti_pohikaart_2022_SHP.zip&page_id=663"
+unzip shp.zip
 ```
-This took about 40 minutes from Japan to download the data. The data size was 1.2GB. 
+This took about 2 hours to download the data from Japan. The data size was about 1.8GB. 
 
 ### Check the contents of the source data
 ```zsh
