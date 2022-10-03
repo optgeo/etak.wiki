@@ -199,3 +199,6 @@ budo -d docs
 https://localhost:9966 should work as below: 
 
 ![ 2022-10-04 6 13 49](https://user-images.githubusercontent.com/18297/193683883-9adbe958-38c4-4634-8909-5d653f9a1f95.jpg)
+
+### Create `style.yml` for Charites
+TODO
