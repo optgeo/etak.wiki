@@ -17,7 +17,7 @@ https://github.com/felt/tippecanoe
 #### Charites - style.json 
 https://github.com/unvt/charites
 
-### budo - HTTP hosting for development
+#### budo - HTTP hosting for development
 https://github.com/mattdesl/budo
 
 `npm install -g budo`
