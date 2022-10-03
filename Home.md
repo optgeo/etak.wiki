@@ -168,7 +168,6 @@ ruby filter.rb | tippecanoe --minimum-zoom=12 --maximum-zoom=12 -f -e docs/zxy
 ### Check `metadata.json`
 
 ```zsh
-$ cat docs/zxy/metadata.json
 $ cat docs/zxy/metadata.json                                                                                                                       
 {                                                                                                                                                             
 "name": "docs/zxy",                                                                                                                                           
