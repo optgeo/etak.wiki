@@ -1,4 +1,5 @@
 # optgeo/etak
+This document is available at https://github.com/optgeo/etak/wiki.
 
 ## Who We Are
 We are DWG7 (Domain Working Group 7 - Smart Maps) Objective 4 of the UN Open GIS Initiative owned by Santosh. Hidenori (@hfu) is providing this material for the team. 
