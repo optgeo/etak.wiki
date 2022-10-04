@@ -162,7 +162,7 @@ Warning 1: The output driver does not natively support Date type for field valja
 
 ```zsh
 mkdir -p docs/zxy
-ruby filter.rb | tippecanoe --minimum-zoom=12 --maximum-zoom=12 -f -e docs/zxy
+ruby filter.rb | tippecanoe --no-tile-compression --minimum-zoom=12 --maximum-zoom=12 -f -e docs/zxy
 ```
 
 ### Check `metadata.json`
@@ -201,4 +201,85 @@ https://localhost:9966 should work as below:
 ![ 2022-10-04 6 13 49](https://user-images.githubusercontent.com/18297/193683883-9adbe958-38c4-4634-8909-5d653f9a1f95.jpg)
 
 ### Create `style.yml` for Charites
-TODO
+
+```yaml
+version: 8
+name: etak
+
+sources: 
+  v: 
+    type: vector
+    minzoom: 12
+    maxzoom: 12
+    tiles:
+      - >-
+        http://localhost:9966/zxy/{z}/{x}/{y}.pbf
+    attribution: Estonian Land Board 2018
+
+layers:
+  - id: e204 # coastline
+    type: line
+    source: v
+    source-layer: e204 
+    paint: 
+      line-color: rgb(20, 90, 255)
+  - id: e203 # watercourse
+    type: line
+    source: v
+    source-layer: e203
+    paint: 
+      line-color: rgb(0, 176, 236)
+  - id: korgus # contour
+    type: line
+    source: v
+    source-layer: korgus
+    paint: 
+      line-color: rgb(200, 160, 60)
+```
+
+### Check the location of Tallinn, Estonia
+latitude: 59.447846, longitude: 24.774427.
+
+### Rewrite `docs/index.html`
+Update `style`, `center`, and `zoom`.
+
+```html
+<!doctype html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css"/>
+<script src="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.js"></script>
+</head>
+<body>
+<style>
+body { margin:0; padding:0; font-family: 'Roboto', sans-serif; color: #333333}
+#map { top:0; height: 100vh; width: 100vw; position: fixed; z-index: 0; }
+</style>
+<div id="map"></div>
+<script>
+const map = new maplibregl.Map({
+  container: "map",
+  style: "style.json",
+  hash: true, 
+  center: [24.774, 59.448],
+  zoom: 12,
+  maxZoom: 22
+})
+map.addControl(new maplibregl.NavigationControl())
+map.addControl(new maplibregl.ScaleControl({
+  maxWidth: 200, unit: "metric"
+}))
+</script>
+</body>
+```
+
+### Run `budo` again
+
+```zsh
+budo -d docs
+```
+
+![ 2022-10-04 21 47 44](https://user-images.githubusercontent.com/18297/193823241-52204850-6980-4c84-8654-2ffb83ccd074.jpg)
+
+It works. 
