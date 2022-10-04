@@ -1,7 +1,7 @@
 # optgeo/etak
 
 ## Who We Are
-We are DWG7 Objective 4 of the UN Open GIS Initiative owned by Santosh. Hidenori is providing this material for the team. 
+We are DWG7 (Domain Working Group 7 - Smart Maps) Objective 4 of the UN Open GIS Initiative owned by Santosh. Hidenori (@hfu) is providing this material for the team. 
 
 ## Objective
 Demonstrate how Hidenori creates vector tiles from multiple layers. 
