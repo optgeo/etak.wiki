@@ -283,3 +283,56 @@ budo -d docs
 ![ 2022-10-04 21 47 44](https://user-images.githubusercontent.com/18297/193823241-52204850-6980-4c84-8654-2ffb83ccd074.jpg)
 
 It works. 
+
+### Rewrite `style.yml` for GitHub Pages
+
+```yaml
+version: 8
+name: etak
+
+sources: 
+  v: 
+    type: vector
+    minzoom: 12
+    maxzoom: 12
+    tiles:
+      - >-
+        https://optgeo.github.io/etak/zxy/{z}/{x}/{y}.pbf
+    attribution: Estonian Land Board 2018
+
+layers:
+  - id: e204 # coastline
+    type: line
+    source: v
+    source-layer: e204 
+    paint: 
+      line-color: rgb(20, 90, 255)
+  - id: e203 # watercourse
+    type: line
+    source: v
+    source-layer: e203
+    paint: 
+      line-color: rgb(0, 176, 236)
+  - id: korgus # contour
+    type: line
+    source: v
+    source-layer: korgus
+    paint: 
+      line-color: rgb(200, 160, 60)
+```
+
+```zsh
+charites build style.yml docs/style.json
+```
+
+### Push to GitHub
+
+```zsh
+git add .
+git commit -m update
+git push orgin main
+```
+
+### Available in GitHub Pages
+
+https://optgeo.github.io/etak
