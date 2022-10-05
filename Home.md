@@ -238,6 +238,12 @@ layers:
       line-color: rgb(200, 160, 60)
 ```
 
+### Convert `style.yml` to `docs/style.json`
+
+```zsh
+charties build style.yml docs/style.json
+```
+
 ### Check the location of Tallinn, Estonia
 latitude: 59.447846, longitude: 24.774427.
 
